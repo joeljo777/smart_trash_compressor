@@ -62,6 +62,135 @@ Limit switches prevent the motor from jamming or stripping the lead screw nut wh
 
 ---
 
+### D. 16mm Emergency Stop (E-Stop) Button — Master Power Kill Switch
+
+The E-stop is a **latching push button** that physically disconnects power to the entire circuit when pressed. Twist or pull the button to release and restore power.
+
+#### Understanding the 3 Pins on the Button
+
+Look at the back/bottom of your 16mm E-stop button. You will see **3 solder terminals** (or screw terminals), typically stamped or labelled:
+
+```
+    ┌───────────────────────────┐
+    │   16mm E-STOP BUTTON      │
+    │      (viewed from back)   │
+    │                           │
+    │   [COM]   [NC]   [NO]     │
+    │     1      2       3      │
+    └───────────────────────────┘
+
+    COM = Common (centre terminal, usually)
+    NC  = Normally Closed (connected to COM when button is UP / NOT pressed)
+    NO  = Normally Open   (connected to COM when button is DOWN / pressed)
+```
+
+> **If your button is not labelled**, use a multimeter in continuity mode:
+> 1. With the button **released (up)** — find the two pins that **beep** (have continuity). Those are **COM** and **NC**.
+> 2. Press the button **down** — those same two pins should now show **no continuity** (open). That confirms COM and NC.
+> 3. The remaining pin is **NO** (not used for E-stop).
+
+#### Which Pins to Use
+
+| Pin | Use? | Why |
+|---|---|---|
+| **COM** | ✅ Yes | Power input side |
+| **NC** | ✅ Yes | Power output side (closed during normal operation) |
+| **NO** | ❌ No — leave unconnected | Only closes when pressed, which is the opposite of what we want |
+
+#### Where in the Circuit — The +12V Main Line
+
+The E-stop goes on the **+12V positive wire**, between the power supply and everything else. It acts as a master switch for the entire system.
+
+```
+WITHOUT E-STOP (current wiring):
+─────────────────────────────────────────────────────
+12V Power Supply (+) ──── directly to ──┬──► L298N +12V
+                                        └──► LM2596 IN+
+
+
+WITH E-STOP (new wiring):
+─────────────────────────────────────────────────────
+12V Power Supply (+) ──► [E-STOP COM]
+                                │
+                          (inside button:
+                           COM─NC closed
+                           when released)
+                                │
+                         [E-STOP NC] ──┬──► L298N +12V terminal
+                                       └──► LM2596 IN+ (→ 5V → ESP32)
+
+12V Power Supply (−) ─────────────────────► Common GND bus (unchanged)
+```
+
+#### Step-by-Step Physical Wiring
+
+**What you need:** 1× 16mm E-stop button, 2× short wire pieces (14–18 AWG recommended for 12V/3A+), solder or screw connectors.
+
+**Step 1 — Disconnect power.** Unplug your 12V power supply before wiring.
+
+**Step 2 — Identify your current +12V wire.** This is the wire that currently goes from your 12V adapter's positive (+) terminal directly to the L298N +12V screw terminal (and LM2596 IN+ if installed).
+
+**Step 3 — Cut the +12V wire.** Cut this wire in the middle. You now have two loose ends:
+  - **End A** — the wire coming FROM the 12V power supply (+)
+  - **End B** — the wire going TO the L298N +12V and LM2596 IN+
+
+**Step 4 — Connect End A to COM.**
+```
+  Wire from 12V Power Supply (+)  ──────►  E-STOP pin COM
+```
+Strip ~5mm of insulation from End A. Solder or screw it into the **COM** terminal of the E-stop button.
+
+**Step 5 — Connect End B to NC.**
+```
+  E-STOP pin NC  ──────►  Wire going to L298N +12V & LM2596 IN+
+```
+Strip ~5mm of insulation from End B. Solder or screw it into the **NC** terminal of the E-stop button.
+
+**Step 6 — Leave NO empty.** Do NOT connect anything to the NO pin. You can put a small piece of heat-shrink or electrical tape over it to prevent accidental shorts.
+
+**Step 7 — Mount the button.** Drill a 16mm hole in your dustbin enclosure / project box. Push the button through and tighten the lock nut from behind.
+
+**Step 8 — Reconnect power and test.**
+  - With the button **released (up)**: Everything should power on normally.
+  - **Press** the button down: Everything should instantly shut off (motor stops, ESP32 powers down, all LEDs off).
+  - **Twist clockwise** (or pull up, depending on your button model): Power should be restored and the ESP32 reboots.
+
+#### Final Wired Power Path (Complete)
+
+```
+[12V DC Adapter]
+      │(+)                              │(−)
+      │                                 │
+  [E-STOP COM]                          │
+      │                                 │
+  [E-STOP NC]                           │
+      │                                 │
+      ├──► L298N +12V terminal          ├──► L298N GND terminal
+      │         │                       │         │
+      │     [OUT1/OUT2]──►Motor         │     Common GND Bus
+      │                                 │         │
+      └──► LM2596 IN+                   └──► LM2596 IN−
+                │                                 │
+           LM2596 OUT+ (5V)                  LM2596 OUT−
+                │                                 │
+                ├──► ESP32 VIN                    ├──► ESP32 GND
+                └──► HC-SR04 VCC                  └──► HC-SR04 GND
+```
+
+#### E-Stop Behaviour Summary
+
+| Button Position | COM ↔ NC | Power | System |
+|---|---|---|---|
+| **Released / Up** (normal) | Closed (connected) | 12V flows | ✅ System runs |
+| **Pressed / Down** (emergency) | Open (disconnected) | 12V cut | 🛑 Everything off |
+| **Twist to reset** | Closed again | 12V restored | ✅ ESP32 reboots, returns to IDLE |
+
+> ⚠️ **Always wire the E-stop on the positive (+12V) line, never on the ground.** Cutting the ground while leaving +12V connected can cause unpredictable behaviour and is unsafe.
+
+> ⚠️ **No code changes are needed.** The E-stop is a pure hardware power disconnect. When released after an emergency stop, the ESP32 reboots cleanly and re-enters `STATE_IDLE`.
+
+---
+
 ## ⏱️ 3. Lead Screw Travel Time Calibration
 
 If you are using **timing-based travel** instead of physical limit switches:
@@ -77,7 +206,7 @@ $$\text{Travel Time } (t) = \frac{\text{Lead Screw Travel Distance (e.g. 35 cm)}
 - Time for 35 cm:
   $$t = \frac{35\text{ cm}}{1.33\text{ cm/s}} \approx 26.3\text{ seconds}$$
 
-In [smart_trash_compressor.ino](file:///c:/Users/josab/davinci%20media/Dustbin_compress/smart_trash_compressor.ino), update these values to match your exact motor RPM and lead screw pitch:
+In [smart_trash_compressor.ino](smart_trash_compressor.ino), update these values to match your exact motor RPM and lead screw pitch:
 ```cpp
 const unsigned long TRAVEL_TIME_DOWN_MS = 12000; // Time to travel 35cm down
 const unsigned long TRAVEL_TIME_UP_MS   = 12500; // Time to return to home

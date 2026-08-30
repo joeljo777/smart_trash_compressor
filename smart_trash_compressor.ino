@@ -37,13 +37,16 @@ const int CONSECUTIVE_DETECTIONS_REQUIRED = 3;  // Debounce: must detect full 3 
 
 // Lead Screw Travel Timing (Fallback if no limit switches are installed)
 // Travel Time (ms) = (35cm / (Lead_cm_per_rev * (RPM / 60))) * 1000
-const unsigned long TRAVEL_TIME_DOWN_MS = 12000; // 12 seconds downward stroke (adjust based on motor RPM)
-const unsigned long TRAVEL_TIME_UP_MS   = 12500; // Slightly longer for return stroke
+// Gearless 775 at PWM 80 (~940 RPM) on T8 lead screw: ~12.5 cm/s → 35cm in ~2.8s
+const unsigned long TRAVEL_TIME_DOWN_MS = 4000;  // ~2.8s travel + safety margin
+const unsigned long TRAVEL_TIME_UP_MS   = 4500;  // Slightly longer for return stroke
 const unsigned long COMPRESSION_HOLD_MS = 1500;  // Pause at bottom to compress waste
 const unsigned long COOLDOWN_DELAY_MS   = 10000; // Wait 10s after cycle before checking waste again
 
 // PWM Speed (0 to 255)
-const int MOTOR_PWM_SPEED = 255; // 255 = 100% full speed / maximum torque
+// Gearless 775: Use 60-100. Too high = dangerously fast. Too low = motor stalls.
+// If motor stalls under load, increase to 100. If too fast, decrease to 60.
+const int MOTOR_PWM_SPEED = 80; // ~31% duty cycle — safe speed for gearless 775 on lead screw
 
 // Feature Flags
 const bool USE_LIMIT_SWITCHES = false; // Set to TRUE if you have installed physical limit switches

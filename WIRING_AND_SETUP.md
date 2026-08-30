@@ -199,18 +199,19 @@ If you are using **timing-based travel** instead of physical limit switches:
 $$\text{Linear Speed } (v) = \text{Motor RPM} \times \text{Lead Pitch (cm/rev)} \div 60$$
 $$\text{Travel Time } (t) = \frac{\text{Lead Screw Travel Distance (e.g. 35 cm)}}{v}$$
 
-#### Example:
-- Motor Speed under load: **100 RPM**
+#### Example (Gearless Johnson 775 at PWM 80):
+- Motor Speed at ~31% PWM: **~940 RPM**
 - Standard T8 Lead Screw (8mm lead per revolution = 0.8 cm/rev):
-  $$v = 100 \times 0.8 / 60 = 1.33\text{ cm/s}$$
+  $$v = 940 \times 0.8 / 60 = 12.5\text{ cm/s}$$
 - Time for 35 cm:
-  $$t = \frac{35\text{ cm}}{1.33\text{ cm/s}} \approx 26.3\text{ seconds}$$
+  $$t = \frac{35\text{ cm}}{12.5\text{ cm/s}} = 2.8\text{ seconds}$$
 
-In [smart_trash_compressor.ino](smart_trash_compressor.ino), update these values to match your exact motor RPM and lead screw pitch:
+In [smart_trash_compressor.ino](smart_trash_compressor.ino), the values are set with a safety margin:
 ```cpp
-const unsigned long TRAVEL_TIME_DOWN_MS = 12000; // Time to travel 35cm down
-const unsigned long TRAVEL_TIME_UP_MS   = 12500; // Time to return to home
-const float FULL_THRESHOLD_DISTANCE_CM = 15.0;  // Threshold distance to trigger compress
+const unsigned long TRAVEL_TIME_DOWN_MS = 4000;  // ~2.8s travel + margin
+const unsigned long TRAVEL_TIME_UP_MS   = 4500;  // Slightly longer for return
+const int MOTOR_PWM_SPEED = 80;                  // ~31% duty — safe for gearless 775
+const float FULL_THRESHOLD_DISTANCE_CM = 15.0;   // Threshold distance to trigger compress
 ```
 
 ---

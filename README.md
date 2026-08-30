@@ -111,13 +111,15 @@ const float FULL_THRESHOLD_DISTANCE_CM = 15.0;
 const int CONSECUTIVE_DETECTIONS_REQUIRED = 3;
 
 // Motor travel times (calibrate for your motor RPM + lead screw pitch)
-const unsigned long TRAVEL_TIME_DOWN_MS = 12000;  // Downward stroke
-const unsigned long TRAVEL_TIME_UP_MS   = 12500;  // Upward return stroke
+// Gearless 775 at PWM 80 (~940 RPM) on T8 lead screw: ~2.8s for 35cm
+const unsigned long TRAVEL_TIME_DOWN_MS = 4000;   // Downward stroke + margin
+const unsigned long TRAVEL_TIME_UP_MS   = 4500;   // Upward return stroke
 const unsigned long COMPRESSION_HOLD_MS = 1500;   // Squeeze pause at bottom
 const unsigned long COOLDOWN_DELAY_MS   = 10000;  // Delay before next cycle
 
 // Motor PWM speed (0–255)
-const int MOTOR_PWM_SPEED = 255;
+// Gearless 775: use 60-100. Full speed (255) is dangerously fast!
+const int MOTOR_PWM_SPEED = 80;  // ~31% duty cycle for gearless 775
 
 // Set to true if you have physical limit switches installed
 const bool USE_LIMIT_SWITCHES = false;
@@ -129,10 +131,10 @@ const bool USE_LIMIT_SWITCHES = false;
 Travel Time (s) = Lead Screw Length (cm) / (Pitch (cm/rev) × (RPM / 60))
 ```
 
-Example: 35cm lead screw, T8 pitch (0.8 cm/rev), 100 RPM motor:
+Example: 35cm lead screw, T8 pitch (0.8 cm/rev), gearless 775 at PWM 80 (~940 RPM):
 ```
-Speed = 100 × 0.8 / 60 = 1.33 cm/s
-Time  = 35 / 1.33 ≈ 26.3 seconds → set TRAVEL_TIME_DOWN_MS = 26300
+Speed = 940 × 0.8 / 60 = 12.5 cm/s
+Time  = 35 / 12.5 = 2.8 seconds → set TRAVEL_TIME_DOWN_MS = 4000 (with margin)
 ```
 
 ---
